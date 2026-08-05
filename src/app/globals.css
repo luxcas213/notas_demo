@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "katex/dist/katex.min.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -48,73 +49,79 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Neutral, near-monochrome surfaces in the ChatGPT idiom: a white canvas, a
+   slightly recessed sidebar, and hairline borders instead of shadows. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #ffffff;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --primary: #0d0d0d;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #0d0d0d;
+  --muted: #f4f4f4;
+  --muted-foreground: #5d5d5d;
+  --accent: #ececec;
+  --accent-foreground: #0d0d0d;
+  --destructive: #b42318;
+  --border: #e3e3e3;
+  --input: #e3e3e3;
+  --ring: #0d0d0d;
+  --radius: 0.75rem;
+  --sidebar: #f9f9f9;
+  --sidebar-foreground: #0d0d0d;
+  --sidebar-primary: #0d0d0d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ececec;
+  --sidebar-accent-foreground: #0d0d0d;
+  --sidebar-border: #e3e3e3;
+  --sidebar-ring: #0d0d0d;
+  /* Pending proposals read as "not yet part of the document". */
+  --pending: #8a6100;
+  --pending-bg: #fdf6e7;
+  --pending-border: #ecd9a8;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #212121;
+  --foreground: #ececec;
+  --card: #2f2f2f;
+  --card-foreground: #ececec;
+  --popover: #2f2f2f;
+  --popover-foreground: #ececec;
+  --primary: #ececec;
+  --primary-foreground: #212121;
+  --secondary: #2f2f2f;
+  --secondary-foreground: #ececec;
+  --muted: #2f2f2f;
+  --muted-foreground: #b4b4b4;
+  --accent: #3a3a3a;
+  --accent-foreground: #ececec;
+  --destructive: #f97066;
+  --border: #3a3a3a;
+  --input: #4a4a4a;
+  --ring: #ececec;
+  --sidebar: #181818;
+  --sidebar-foreground: #ececec;
+  --sidebar-primary: #ececec;
+  --sidebar-primary-foreground: #212121;
+  --sidebar-accent: #2f2f2f;
+  --sidebar-accent-foreground: #ececec;
+  --sidebar-border: #3a3a3a;
+  --sidebar-ring: #ececec;
+  --pending: #e3b341;
+  --pending-bg: #2b2717;
+  --pending-border: #4d431f;
+}
+
+@theme inline {
+  --color-pending: var(--pending);
+  --color-pending-bg: var(--pending-bg);
+  --color-pending-border: var(--pending-border);
+  --font-serif: var(--font-document);
 }
 
 @layer base {
@@ -126,5 +133,129 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The document.
+
+   The app chrome is sans, the document is serif: the note is meant to read as
+   a printed page, not as more UI. These styles are shared by the reading view,
+   the editor and the proposal previews so a proposal looks exactly like what
+   it will become.
+--------------------------------------------------------------------------- */
+
+.doc {
+  @apply font-serif leading-relaxed;
+  font-size: 1.0625rem;
+}
+
+.doc h1 {
+  @apply mt-8 mb-3 text-3xl font-semibold tracking-tight text-balance first:mt-0;
+}
+.doc h2 {
+  @apply mt-7 mb-2 text-xl font-semibold tracking-tight text-balance first:mt-0;
+}
+.doc h3 {
+  @apply mt-6 mb-2 text-lg font-semibold text-balance first:mt-0;
+}
+.doc p {
+  @apply my-3;
+}
+.doc ul {
+  @apply my-3 list-disc pl-6;
+}
+.doc ol {
+  @apply my-3 list-decimal pl-6;
+}
+.doc li {
+  @apply my-1;
+}
+.doc blockquote {
+  @apply my-4 border-l-2 pl-4 italic;
+}
+.doc pre {
+  @apply my-4 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm not-italic;
+}
+.doc hr {
+  @apply my-6;
+}
+
+/* Display equations get room to breathe and scroll rather than overflow. */
+.doc .katex-display {
+  @apply my-5 overflow-x-auto overflow-y-hidden py-1;
+}
+
+/* The editor's placeholder for an empty document. */
+.doc .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-left h-0 text-muted-foreground;
+}
+
+.doc [data-type="inline-math"],
+.doc [data-type="block-math"] {
+  @apply rounded-sm;
+}
+/* Clicking a formula in edit mode reveals its LaTeX source. */
+.doc [data-type="inline-math"].ProseMirror-selectednode,
+.doc [data-type="block-math"].ProseMirror-selectednode {
+  @apply bg-accent;
+}
+
+.ProseMirror:focus {
+  @apply outline-none;
+}
+
+/* Blocks the student selected as the target of an AI edit. */
+.doc .block-selected {
+  @apply -mx-2 rounded-md bg-accent px-2;
+}
+
+/* ---------------------------------------------------------------------------
+   Printing = PDF export. Everything that is app chrome disappears and the
+   document is laid out for paper.
+--------------------------------------------------------------------------- */
+
+@media print {
+  @page {
+    margin: 2cm;
+  }
+
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    height: auto !important;
+  }
+
+  [data-print="page"] {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    max-width: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .doc {
+    font-size: 11.5pt;
+  }
+
+  /* Never orphan a heading, and never split a formula across pages. */
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    break-after: avoid;
+  }
+  .doc .katex-display,
+  .doc blockquote,
+  .doc pre {
+    break-inside: avoid;
   }
 }

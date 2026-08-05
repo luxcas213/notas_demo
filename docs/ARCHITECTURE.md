@@ -91,6 +91,30 @@ Los rangos se recortan (no se rechazan) al aplicarse, porque el documento pudo c
 - **¿Por qué el export a PDF no tiene endpoint?** Porque el modo lectura ya renderiza el documento tal como debe imprimirse. El print-to-PDF del navegador da el mismo resultado sin meter un navegador headless (Playwright/Puppeteer) en una función serverless, que es pesado y frágil por los límites de tamaño. Sólo hace falta CSS de impresión.
 - **¿Por qué la temperatura del modelo queda en el default?** Ver "Diseño del motor de IA" arriba — bajarla degrada el razonamiento matemático en Gemini 3.x.
 
+## Frontend
+
+### Auth.js partido en dos archivos
+
+`auth.config.ts` es la mitad **edge-safe** (páginas, estrategia de sesión, callbacks) y es la única que importa el middleware. `auth.ts` le suma el adapter de Prisma y el provider de Credentials, y sólo corre en Node.
+
+No es cosmético: el middleware corre en el Edge Runtime, que no tiene los módulos de Node. Importar `@/auth` desde ahí mete Prisma en el bundle del edge y el build tira warnings de `node:path` / `node:url`. Nunca importes `@/auth` desde el middleware.
+
+### Un solo editor
+
+`DocEditor` se usa tanto para el documento como para las propuestas dentro del chat. Es a propósito: la propuesta se renderiza con exactamente el mismo código que la va a renderizar una vez aceptada, así que lo que aprobás es lo que queda.
+
+Los nodos de matemática de `@tiptap/extension-mathematics` (`inlineMath` / `blockMath`, con el LaTeX en `attrs.latex`) coinciden exactamente con lo que produce el backend, así que no hay capa de traducción.
+
+### Guardado y condiciones de carrera
+
+El documento se autoguarda con debounce, pero `flush()` importa tanto como el debounce: **aceptar una propuesta hace que el servidor vuelva a leer el documento y la propuesta para fusionarlos.** Si hay una edición local todavía en la ventana del debounce, el servidor fusiona sobre una copia vieja y esas teclas se pierden sin aviso. Por eso `resolve("accept")` primero hace `flush` del documento y empuja la propuesta local, y recién después acepta.
+
+Por lo mismo, `DocEditor` compara el contenido entrante contra *lo último que él mismo emitió* (una comparación de referencia) en vez de serializar el documento entero en cada tecla.
+
+### Impresión = export a PDF
+
+El CSS de impresión oculta todo lo marcado con `data-print="hide"` y despliega `data-print="page"`. Además evita que un título quede huérfano al pie y que una ecuación se parta entre páginas.
+
 ## Verificación
 
 El backend tiene dos suites, sin frameworks de testing: `node:assert` y nada más.

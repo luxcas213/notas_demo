@@ -8,7 +8,7 @@ Leyenda:
 - 🟡 **Escrito, sin verificar** — el código existe y compila, pero nunca se ejecutó de verdad.
 - ❌ **No implementado** — todavía no existe.
 
-**El backend está completo y verificado: 49 checks automáticos en verde** (`npm run verify` + `npm run verify:http`). Lo que falta es todo frontend.
+**La aplicación está completa: 55 checks automáticos en verde** (`npm run verify` + `npm run verify:http`, con `VERIFY_AI=1`). Falta probarla en un navegador y provisionar la base de producción.
 
 ---
 
@@ -69,27 +69,28 @@ PATCH  /api/proposals/[id]                  POST   /api/proposals/[id]   { actio
 
 Ver [ARCHITECTURE.md](./ARCHITECTURE.md) sección "Diseño del motor de IA" para las decisiones (temperatura, formato de bloques, prompt).
 
-## 4. Frontend — nada hecho todavía
+## 4. Frontend
+
+Todo construido. **Ojo con el alcance de la verificación**: las páginas están comprobadas por el HTML que devuelve el servidor (`npm run verify:http` valida que el workspace renderice el documento, que la home liste los recientes, que el middleware redirija y que un documento ajeno dé 404), más `tsc`, ESLint y el build de producción. **Nadie hizo clic en la app en un navegador todavía** — la interactividad del cliente (TipTap, propuestas, resize) no está verificada visualmente.
 
 | Item | Estado | Nota |
 |---|---|---|
-| `/` (home) | ❌ | Sigue el template de create-next-app. |
-| `/login` y `/signup` | ❌ | **`src/auth.ts` ya apunta a `/login`** → hoy un redirect da 404. El backend ya funciona. |
-| Middleware de rutas protegidas | ❌ | Hoy las páginas son públicas (las rutas de API sí están protegidas). |
-| Pantalla de Documentos (árbol de carpetas) | ❌ | Sidebar tipo Notion, paleta fija de colores. |
-| Workspace (chat + preview embebido) | ❌ | |
-| Vista de Documento (lectura/edición) | ❌ | |
-| Selección de contenido → contexto de IA | ❌ | El backend ya lo soporta; falta la UI que mande el rango de bloques. |
-| CSS de impresión para el PDF | ❌ | |
+| `/login` y `/signup` | ✅ | Formulario único, verificado que renderiza y que el login funciona. |
+| Middleware de rutas protegidas | ✅ | Verificado: sin sesión redirige a `/login` y recuerda el destino en `?next=`. |
+| `/` (home) | ✅ | Documentos recientes con "hace X". Estado vacío que explica el flujo. |
+| Sidebar con árbol de carpetas | 🟡 | Crear/renombrar/color/eliminar carpetas y documentos, anidado sin límite. Lógica verificada por la API; los clics no. |
+| Workspace (chat + propuesta embebida) | 🟡 | La propuesta es un editor real dentro del chat, con Aceptar/Descartar. |
+| Vista de Documento (lectura/edición) | 🟡 | TipTap + KaTeX, autoguardado con indicador. |
+| Selección de contenido → contexto de IA | 🟡 | Seleccionar bloques cambia el chat a modo "reemplazar selección". |
+| Export PDF (CSS de impresión) | 🟡 | `window.print()` sobre el modo lectura; oculta el chrome, evita cortar ecuaciones. |
+| Tema claro/oscuro | 🟡 | Se aplica antes del primer pintado para que no haya flash. |
 
-**Diseño**: toda la UI sigue el lenguaje visual de ChatGPT (sidebar, columna centrada, paleta neutra, composer tipo píldora), con identidad propia de AI Notes. Hay un mock interactivo de la vista principal hecho y aprobado.
+**Diseño**: paleta y layout de ChatGPT (sidebar recogido, columna centrada, bordes finos en vez de sombras, composer tipo píldora), con identidad propia de AI Notes. El documento va en serif a propósito: tiene que leerse como un impreso, no como más interfaz.
 
-## 5. Dependencias que faltan instalar
+## 5. Lo que falta para decir "terminado"
 
-- **TipTap** (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extension-mathematics`) — el editor.
-- **KaTeX** — render de matemática.
-
-(Playwright/Puppeteer ya **no** hacen falta: el PDF sale del print del navegador.)
+1. **Probarlo en un navegador de verdad.** Es el hueco real de verificación (ver arriba).
+2. **Producción**: sin base de datos ni variables de entorno en Vercel (bloqueantes abajo).
 
 ## 6. Bloqueantes
 
@@ -102,13 +103,15 @@ El desarrollo local ya no está bloqueado (Postgres local vía `prisma dev`), pe
 ## 7. Cómo verificar
 
 ```bash
-npx prisma dev --name ainotes   # una vez, deja el Postgres local corriendo
-npm run verify                  # 35 checks: lógica de dominio contra la base
-VERIFY_AI=1 npm run verify      # + 3 checks con llamadas reales a Gemini
-npm run verify:http             # 14 checks: HTTP, login y sesiones
+npx prisma dev start ainotes         # deja el Postgres local corriendo en segundo plano
+npm run verify                       # 32 checks: lógica de dominio contra la base
+VERIFY_AI=1 npm run verify           # + 3 checks con llamadas reales a Gemini
+VERIFY_AI=1 npm run verify:http      # 20 checks: HTTP, login, páginas y el recorrido completo
 ```
 
-`npm run verify:http` levanta y baja su propio servidor.
+`npm run verify:http` levanta y baja su propio servidor. Si la base local se
+apagó (reinicio, cierre de sesión), `npx prisma dev ls` lo muestra y
+`npx prisma dev start ainotes` la vuelve a levantar.
 
 ## 8. Decisiones tomadas que NO hay que volver a discutir
 

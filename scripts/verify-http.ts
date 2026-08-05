@@ -54,10 +54,12 @@ async function request(path: string, init: RequestInit = {}) {
   return response;
 }
 
-async function json(path: string, init?: RequestInit) {
+/* eslint-disable @typescript-eslint/no-explicit-any -- assertions here poke at
+   raw API payloads; typing them would just restate the checks below. */
+async function json<T = any>(path: string, init?: RequestInit) {
   const response = await request(path, init);
-  const body = await response.json().catch(() => null);
-  return { status: response.status, body };
+  const body = (await response.json().catch(() => null)) as T;
+  return { status: response.status, body: body as any };
 }
 
 async function waitForServer(child: ChildProcess) {
@@ -226,11 +228,121 @@ async function main() {
       await prisma.user.delete({ where: { id: stranger.id } });
     });
 
+    // --- el recorrido completo, exactamente como lo hace la interfaz ---
+
+    if (process.env.VERIFY_AI === "1") {
+      await check("recorrido completo: pedir → propuesta → aceptar → exportar", async () => {
+        const doc = await json<{ id: string }>("/api/documents", {
+          method: "POST",
+          body: JSON.stringify({ name: "Recorrido", folderId }),
+        }).then((response) => response.body);
+
+        const turn = await json(`/api/documents/${doc.id}/messages`, {
+          method: "POST",
+          body: JSON.stringify({ instruction: "Escribí el enunciado del teorema de Bolzano, sin demostración." }),
+        });
+        assert.equal(turn.status, 200, `la IA falló: ${JSON.stringify(turn.body)}`);
+
+        const proposal = turn.body.assistantMessage;
+        assert.equal(proposal.previewStatus, "PENDING", "debería proponer, no preguntar");
+
+        // Mientras está pendiente, el documento sigue vacío.
+        const during = await json(`/api/documents/${doc.id}`);
+        assert.equal(during.body.content.content?.length ?? 0, 0);
+
+        const accepted = await json(`/api/proposals/${proposal.id}`, {
+          method: "POST",
+          body: JSON.stringify({ action: "accept" }),
+        });
+        assert.equal(accepted.status, 200);
+        assert.ok(accepted.body.content.content.length > 0, "el documento debería tener contenido");
+
+        // Y lo aceptado tiene que poder exportarse.
+        const tex = await (await request(`/api/documents/${doc.id}/export`)).text();
+        assert.match(tex, /\\documentclass/);
+        assert.match(tex, /\\end\{document\}/);
+        console.log(`      → ${tex.split("\n").find((line) => line.startsWith("\\section")) ?? "(sin secciones)"}`);
+
+        // No se puede aceptar dos veces.
+        const twice = await json(`/api/proposals/${proposal.id}`, {
+          method: "POST",
+          body: JSON.stringify({ action: "accept" }),
+        });
+        assert.equal(twice.status, 400);
+      });
+    }
+
+    // --- páginas ---
+
+    await check("la página del workspace renderiza el documento", async () => {
+      const response = await request(`/d/${documentId}`);
+      assert.equal(response.status, 200);
+
+      const html = await response.text();
+      assert.match(html, /Clase 7/, "debería mostrar el nombre del documento");
+      assert.match(html, /Workspace/);
+      // El contenido del documento tiene que llegar en el HTML del servidor.
+      assert.match(html, /f'\(c\) = 0|f&#x27;\(c\) = 0/);
+    });
+
+    await check("la home lista los documentos recientes", async () => {
+      const response = await request("/");
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /Clase 7/);
+      assert.match(html, /Análisis Matemático/, "debería mostrar la carpeta");
+    });
+
+    await check("un documento ajeno da 404, no lo filtra", async () => {
+      const stranger = await prisma.user.create({
+        data: { email: `stranger2-${Date.now()}@example.test` },
+      });
+      const strangerFolder = await prisma.folder.create({
+        data: { name: "Ajena", ownerId: stranger.id },
+      });
+      const strangerDoc = await prisma.document.create({
+        data: {
+          name: "Secreto",
+          folderId: strangerFolder.id,
+          ownerId: stranger.id,
+          content: {},
+        },
+      });
+
+      const response = await request(`/d/${strangerDoc.id}`);
+      assert.equal(response.status, 404);
+      assert.doesNotMatch(await response.text(), /Secreto/);
+
+      await prisma.user.delete({ where: { id: stranger.id } });
+    });
+
     await check("DELETE /api/documents/[id] borra", async () => {
       const { status } = await json(`/api/documents/${documentId}`, { method: "DELETE" });
       assert.equal(status, 200);
       const after = await json(`/api/documents/${documentId}`);
       assert.equal(after.status, 404);
+    });
+
+    // --- el middleware, ya sin sesión ---
+
+    await check("sin sesión, una página protegida redirige a /login", async () => {
+      jar.clear();
+
+      const root = await request("/");
+      assert.equal(root.status, 307);
+      assert.match(root.headers.get("location") ?? "", /\/login$/);
+
+      // Y se acuerda de a dónde iba.
+      const deep = await request("/d/cualquier-cosa");
+      assert.match(deep.headers.get("location") ?? "", /\/login\?next=%2Fd%2Fcualquier-cosa/);
+    });
+
+    await check("/login es público y renderiza el formulario", async () => {
+      const response = await request("/login");
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /Entrá a AI Notes/);
+      assert.match(html, /type="password"/);
     });
 
     console.log(`\n${passed} verificaciones HTTP OK\n`);

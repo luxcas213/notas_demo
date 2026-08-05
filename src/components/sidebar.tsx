@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { useTheme } from "next-themes";
 import {
   ChevronRight,
   FilePlus2,
@@ -186,11 +187,11 @@ function FolderRow({
         )}
 
         <RowMenu disabled={busy}>
-          <DropdownMenuItem onSelect={() => mutate(createDocument)}>
+          <DropdownMenuItem onClick={() => mutate(createDocument)}>
             <FilePlus2 className="size-4" /> Nuevo documento
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() =>
+            onClick={() =>
               mutate(async () => {
                 await api("/api/folders", {
                   method: "POST",
@@ -202,7 +203,7 @@ function FolderRow({
           >
             <FolderPlus className="size-4" /> Nueva subcarpeta
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setRenaming(true)}>
+          <DropdownMenuItem onClick={() => setRenaming(true)}>
             <Pencil className="size-4" /> Renombrar
           </DropdownMenuItem>
 
@@ -226,7 +227,7 @@ function FolderRow({
 
           <DropdownMenuItem
             variant="destructive"
-            onSelect={() => {
+            onClick={() => {
               if (!confirm(`¿Eliminar "${folder.name}" con todo lo que tiene adentro?`)) return;
               mutate(() => api(`/api/folders/${folder.id}`, { method: "DELETE" }));
             }}
@@ -309,12 +310,12 @@ function DocumentRow({
       )}
 
       <RowMenu disabled={busy}>
-        <DropdownMenuItem onSelect={() => setRenaming(true)}>
+        <DropdownMenuItem onClick={() => setRenaming(true)}>
           <Pencil className="size-4" /> Renombrar
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
-          onSelect={() => {
+          onClick={() => {
             if (!confirm(`¿Eliminar "${document.name}"?`)) return;
             mutate(async () => {
               await api(`/api/documents/${document.id}`, { method: "DELETE" });
@@ -375,20 +376,24 @@ function InlineRename({
 }
 
 function ThemeToggle() {
-  const [dark, setDark] = useState(
-    () => typeof window !== "undefined" && document.documentElement.classList.contains("dark"),
+  const { resolvedTheme, setTheme } = useTheme();
+  // The resolved theme is unknown until mount (it depends on the system
+  // preference / localStorage). useSyncExternalStore's server/client snapshot
+  // split is what React itself uses for this exact "did we hydrate yet"
+  // question, so it renders the fallback without a post-mount re-render.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
   );
 
-  function toggle() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-  }
+  if (!mounted) return <div className="size-8" />;
+
+  const dark = resolvedTheme === "dark";
 
   return (
     <button
-      onClick={toggle}
+      onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
       className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
     >

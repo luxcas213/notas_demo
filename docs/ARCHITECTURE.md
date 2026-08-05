@@ -111,6 +111,14 @@ El documento se autoguarda con debounce, pero `flush()` importa tanto como el de
 
 Por lo mismo, `DocEditor` compara el contenido entrante contra *lo último que él mismo emitió* (una comparación de referencia) en vez de serializar el documento entero en cada tecla.
 
+### shadcn/ui corre sobre Base UI, no Radix — `onSelect` no existe
+
+`components.json`/`shadcn` en este proyecto generó los componentes usando `@base-ui/react`, no Radix. Son APIs parecidas pero **no intercambiables**: en Radix, `DropdownMenuItem` expone `onSelect` (se dispara al elegir el ítem). En Base UI, `MenuItem` **no tiene `onSelect`** — el que existe es `onClick`.
+
+El problema es silencioso: `onSelect` sigue siendo un prop válido de TypeScript en un `<div>` (es el evento nativo del DOM "se seleccionó texto"), así que **no tira error de tipos**, simplemente nunca se dispara con un click. Así se rompieron en silencio "Nuevo documento", "Renombrar", "Eliminar" y las demás acciones del menú — compilaba, pasaba lint, pasaba el build, y no hacía nada al clickear.
+
+Regla para cualquier `DropdownMenuItem` nuevo: **usar `onClick`, nunca `onSelect`.**
+
 ### Impresión = export a PDF
 
 El CSS de impresión oculta todo lo marcado con `data-print="hide"` y despliega `data-print="page"`. Además evita que un título quede huérfano al pie y que una ecuación se parta entre páginas.

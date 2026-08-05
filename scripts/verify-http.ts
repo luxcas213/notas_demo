@@ -4,17 +4,23 @@
  *
  *   npm run verify:http
  *
- * Starts its own dev server, runs against it, and shuts it down. This is the
- * only check that exercises Auth.js for real — the domain-level suite
- * (`npm run verify`) calls the library functions directly and never sees a
- * cookie.
+ * Reuses a dev server if one is already up, otherwise starts its own and shuts
+ * it down afterwards. Reuse isn't just an optimisation: Next refuses to run a
+ * second `next dev` for the same project directory, so spawning would fail
+ * outright whenever the preview server is running.
+ *
+ * Point it somewhere else with VERIFY_BASE_URL.
+ *
+ * This is the only check that exercises Auth.js for real — the domain-level
+ * suite (`npm run verify`) calls the library functions directly and never sees
+ * a cookie.
  */
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { prisma } from "../src/lib/prisma";
 
 const PORT = 3111;
-const BASE = `http://127.0.0.1:${PORT}`;
+const BASE = process.env.VERIFY_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
 let passed = 0;
 
@@ -62,15 +68,35 @@ async function json<T = any>(path: string, init?: RequestInit) {
   return { status: response.status, body: body as any };
 }
 
+/**
+ * Stops the dev server *and its children*.
+ *
+ * `child.kill()` alone isn't enough here: on Windows we spawn through a shell,
+ * so killing the process we know about leaves the actual `next dev` orphaned
+ * holding the port, and the next run — or a preview server — can't bind it.
+ */
+function stopServer(child: ChildProcess) {
+  if (process.platform === "win32" && child.pid) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+  child.kill();
+}
+
+async function isUp(): Promise<boolean> {
+  try {
+    await fetch(`${BASE}/api/auth/csrf`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function waitForServer(child: ChildProcess) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (child.exitCode !== null) throw new Error("el servidor murió al arrancar");
-    try {
-      await fetch(`${BASE}/api/auth/csrf`);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
+    if (await isUp()) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   throw new Error("el servidor no respondió a tiempo");
 }
@@ -79,14 +105,24 @@ async function main() {
   const email = `http-${Date.now()}@example.test`;
   const password = "una-contraseña-larga";
 
-  console.log("levantando el servidor…");
-  const server = spawn("npx", ["next", "dev", "--port", String(PORT)], {
-    stdio: "ignore",
-    shell: process.platform === "win32",
-  });
+  // Next won't run a second `next dev` for this project directory, so if one
+  // is already serving BASE (e.g. the preview server), use it instead of
+  // spawning — spawning would just fail.
+  const reusing = process.env.VERIFY_BASE_URL !== undefined || (await isUp());
+  const server = reusing
+    ? null
+    : spawn("npx", ["next", "dev", "--port", String(PORT)], {
+        stdio: "ignore",
+        shell: process.platform === "win32",
+      });
 
   try {
-    await waitForServer(server);
+    if (server) {
+      console.log("levantando el servidor…");
+      await waitForServer(server);
+    } else {
+      console.log(`reutilizando el servidor en ${BASE}`);
+    }
     console.log("servidor listo\n");
 
     await check("una ruta protegida rechaza a quien no inició sesión", async () => {
@@ -347,7 +383,7 @@ async function main() {
 
     console.log(`\n${passed} verificaciones HTTP OK\n`);
   } finally {
-    server.kill();
+    if (server) stopServer(server);
     await prisma.user.deleteMany({ where: { email } });
     await prisma.$disconnect();
   }

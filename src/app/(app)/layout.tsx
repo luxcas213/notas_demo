@@ -17,7 +17,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex h-dvh min-h-0 flex-1">
       <Sidebar tree={tree} />
-      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      {/* min-h-0 is load-bearing: without it a flex item won't shrink below
+          its content's height, so the chat growing pushes the whole page
+          down instead of scrolling inside its own panel. */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
     </div>
   );
 }

@@ -20,7 +20,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${serif.variable} ${mono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="flex min-h-full flex-col">
+      {/* h-full, not min-h-full: the app shell relies on a fixed-height chain
+          (html -> body -> main) so panels scroll internally instead of the
+          whole page growing. */}
+      <body className="flex h-full flex-col">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

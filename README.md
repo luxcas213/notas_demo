@@ -12,25 +12,31 @@ El cuaderno inteligente para Ingeniería. Ver [info.md](./info.md) para la visi�
 
 ## Setup local
 
+No hace falta base de datos en la nube para desarrollar.
+
 1. Instalar dependencias:
 
    ```bash
    npm install
    ```
 
-2. Variables de entorno — copiar `.env.example` a `.env.local` y completar:
-   - `DATABASE_URL`: connection string de Postgres (Neon).
-   - `AUTH_SECRET`: string random (`openssl rand -base64 32`).
-   - `GOOGLE_GENERATIVE_AI_API_KEY`: key de [Google AI Studio](https://aistudio.google.com/apikey) (gratis).
+2. Copiar `.env.example` a `.env.local` y completar `AUTH_SECRET` (`openssl rand -base64 32`) y `GOOGLE_GENERATIVE_AI_API_KEY` (gratis en [Google AI Studio](https://aistudio.google.com/apikey)).
 
-3. Generar el cliente de Prisma y aplicar el schema:
+3. Levantar un Postgres local y dejarlo corriendo en su propia terminal:
 
    ```bash
-   npx prisma generate
+   npx prisma dev --name ainotes
+   ```
+
+   Poner las URLs que imprime en `DATABASE_URL` y `DIRECT_URL`.
+
+4. Aplicar el schema:
+
+   ```bash
    npx prisma migrate dev
    ```
 
-4. Levantar el servidor de desarrollo:
+5. Arrancar:
 
    ```bash
    npm run dev
@@ -41,6 +47,14 @@ El cuaderno inteligente para Ingeniería. Ver [info.md](./info.md) para la visi�
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción (usalo para verificar antes de un deploy) |
+| `npm run build` | Build de producción (usalo antes de un deploy) |
+| `npm run verify` | 35 checks del backend contra la base real |
+| `VERIFY_AI=1 npm run verify` | Lo anterior + llamadas reales a Gemini |
+| `npm run verify:http` | 14 checks de HTTP, login y sesiones (levanta su propio servidor) |
 | `npx prisma studio` | Explorador visual de la base de datos |
-| `npx prisma migrate dev` | Crea y aplica una migración a partir de cambios en `prisma/schema.prisma` |
+| `npx prisma migrate dev` | Crea y aplica una migración desde `prisma/schema.prisma` |
+
+## Estado
+
+Ver [docs/ESTADO.md](./docs/ESTADO.md) — qué está hecho, qué falta, qué hay que verificar.
+El backend está completo y verificado; el frontend todavía no existe.

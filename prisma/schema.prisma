@@ -132,6 +132,13 @@ enum PreviewStatus {
   DISCARDED
 }
 
+enum PreviewOp {
+  /// Append the proposal at the end of the document.
+  APPEND
+  /// Replace the top-level blocks in [previewFrom, previewTo).
+  REPLACE
+}
+
 model ChatMessage {
   id      String   @id @default(cuid())
   role    ChatRole
@@ -140,6 +147,10 @@ model ChatMessage {
   // Present only on assistant messages that propose a document change.
   previewContent Json?
   previewStatus  PreviewStatus?
+  previewOp      PreviewOp?
+  // Top-level block range the proposal replaces, when previewOp is REPLACE.
+  previewFrom    Int?
+  previewTo      Int?
 
   documentId String
   document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)

@@ -15,5 +15,6 @@ export default defineConfig({
     // connection. The app itself uses the pooled DATABASE_URL at runtime,
     // via the adapter in src/lib/prisma.ts.
     url: process.env["DIRECT_URL"],
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });
